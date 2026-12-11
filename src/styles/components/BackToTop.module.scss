@@ -10,11 +10,10 @@
     border: none;
     border-radius: 50%;
     color: var(--blue);
-    background: rgba(17, 34, 64, 0.75);
+    background: rgba(17, 34, 64, 0.95);
     box-shadow:
         0 0 1.5rem rgba(9, 253, 217, 0.15),
         inset 0 0 0 0.06rem rgba(100, 255, 218, 0.12);
-    backdrop-filter: blur(6px);
     cursor: pointer;
     transition: color 0.3s ease;
 
@@ -82,12 +81,5 @@
 
     to {
         transform: scaleY(1.5);
-    }
-}
-
-@media (hover: none), (pointer: coarse) {
-    .button {
-        background: rgba(17, 34, 64, 0.94);
-        backdrop-filter: none;
     }
 }

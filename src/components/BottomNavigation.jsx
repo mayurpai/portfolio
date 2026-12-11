@@ -10,7 +10,6 @@ import Link from "next/link";
 import { usePathname } from 'next/navigation';
 import styles from "../styles/components/BottomNavigation.module.scss";
 
-
 const pt_mono = PT_Mono({
     weight: "400",
     subsets: ["latin"],
@@ -50,13 +49,9 @@ export default function BottomNavigation() {
                                 aria-current={active ? "page" : undefined}
                                 onClick={(event) => startPageTransition(event, navigation.path, navigation.title)}
                             >
-                                {active && (
-                                    <motion.span
-                                        layoutId="dock-active-pill"
-                                        className={styles.active_pill}
-                                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                                    />
-                                )}
+                                {/* Always rendered, shown by CSS on the current page: a shared-layout motion pill would make
+                                    Framer Motion measure layout on every render site-wide. */}
+                                <span className={styles.active_pill} aria-hidden="true" />
                                 <motion.span className={styles.spacing} variants={item} initial="rest" whileHover="hover">
                                     <motion.span className={styles.icon_wrap} variants={icon}>
                                         <FontAwesomeIcon

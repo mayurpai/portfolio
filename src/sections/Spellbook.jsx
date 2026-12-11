@@ -20,11 +20,11 @@ const PAGE = 12;
 const FOLLOW_AFTER = 6;
 const firstFeatured = spells.find((spell) => spell.featured) ?? spells[0];
 
-// A new spell fades out of focus and the next one resolves in its place.
+// A new spell fades out and the next one settles into its place.
 const swap = {
-    initial: { opacity: 0, scale: 0.96, filter: "blur(6px)" },
-    animate: { opacity: 1, scale: 1, filter: "blur(0px)", transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
-    exit: { opacity: 0, scale: 1.03, filter: "blur(6px)", transition: { duration: 0.2, ease: "easeIn" } },
+    initial: { opacity: 0, scale: 0.96 },
+    animate: { opacity: 1, scale: 1, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
+    exit: { opacity: 0, scale: 1.03, transition: { duration: 0.2, ease: "easeIn" } },
 };
 const firstYear = Math.min(...spells.map((spell) => new Date(spell.date).getFullYear()));
 

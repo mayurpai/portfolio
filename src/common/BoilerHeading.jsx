@@ -1,7 +1,7 @@
 "use client";
 import TagsCreator from "@/components/TagsCreator";
 import { motion, useScroll, useTransform } from "framer-motion";
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import "../app/globals.scss";
 import { AnimatedText } from "./Animation";
 import { useStageReady } from "./stage";
@@ -17,6 +17,35 @@ function GhostWord({ text }) {
       {text}
     </motion.span>
   );
+}
+
+const WAVE_EVERY_MS = 6000;
+
+// Plays the title ripple every few seconds while the title is on screen and the tab is visible.
+function useWave(ref, enabled, letters) {
+  useEffect(() => {
+    if (!enabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const heading = ref.current;
+    const length = letters * 70 + 600;
+    let visible = false;
+    let stop = 0;
+    const observer = new IntersectionObserver(([entry]) => (visible = entry.isIntersecting));
+    observer.observe(heading);
+    const wave = () => {
+      if (!visible || document.hidden) return;
+      heading.classList.add("waving");
+      stop = setTimeout(() => heading.classList.remove("waving"), length);
+    };
+    const first = setTimeout(wave, 4500);
+    const timer = setInterval(wave, WAVE_EVERY_MS);
+    return () => {
+      observer.disconnect();
+      clearTimeout(first);
+      clearTimeout(stop);
+      clearInterval(timer);
+      heading.classList.remove("waving");
+    };
+  }, [ref, enabled, letters]);
 }
 
 export default function BoilerHeading({ title, header, section = false, children }) {
@@ -36,6 +65,8 @@ export default function BoilerHeading({ title, header, section = false, children
   const ready = useStageReady();
   // Section headings reveal on scroll; a page title plays as soon as the intro lifts.
   const isPageTitle = Tag === "h1" && !section;
+  const headingRef = useRef(null);
+  useWave(headingRef, Tag === "h1" && (isPageTitle ? ready : true), title.replace(/\s/g, "").length);
 
   return (
     <div className="heading_block">
@@ -47,7 +78,7 @@ export default function BoilerHeading({ title, header, section = false, children
       />
       {React.createElement(
         Tag,
-        { className: "main_heading_container", style: { fontSize: style.fontSize }, "aria-label": title },
+        { ref: headingRef, className: "main_heading_container", style: { fontSize: style.fontSize }, "aria-label": title },
         <AnimatedText text={title} play={isPageTitle ? ready : undefined} />
       )}
       {children}

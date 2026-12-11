@@ -9,20 +9,17 @@ const sentence = {
 };
 
 const letter = {
-    hidden: { opacity: 0, y: "0.55em", rotateX: -85, filter: "blur(10px)" },
+    hidden: { opacity: 0, y: "0.55em", rotateX: -85 },
     visible: {
         opacity: 1,
         y: "0em",
         rotateX: 0,
-        filter: "blur(0px)",
         transition: {
             type: "spring",
             stiffness: 260,
             damping: 18,
             opacity: { duration: 0.35 },
-            filter: { duration: 0.45 },
         },
-        transitionEnd: { filter: "none" },
     },
 };
 

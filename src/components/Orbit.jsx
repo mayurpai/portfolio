@@ -17,7 +17,8 @@ import {
 import { faBrain, faDatabase } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { useEffect } from "react";
+import usePauseOffscreen from "@/common/usePauseOffscreen";
+import { useEffect, useRef } from "react";
 
 const RINGS = [
     {
@@ -61,6 +62,8 @@ const tiltSpring = { stiffness: 120, damping: 16 };
 // A tech-stack solar system that leans toward the cursor.
 export default function Orbit() {
     const ready = useStageReady();
+    const ref = useRef(null);
+    usePauseOffscreen(ref);
     const pointerX = useMotionValue(0);
     const pointerY = useMotionValue(0);
     const rotateX = useSpring(useTransform(pointerY, [-1, 1], [16, -16]), tiltSpring);
@@ -78,6 +81,7 @@ export default function Orbit() {
 
     return (
         <motion.div
+            ref={ref}
             className={styles.orbit}
             style={{ rotateX, rotateY, transformPerspective: 900 }}
             initial={{ opacity: 0, scale: 0.5, rotate: -45 }}

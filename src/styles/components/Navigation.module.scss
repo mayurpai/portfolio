@@ -4,9 +4,9 @@
   z-index: 999;
   margin-bottom: 1rem;
   width: 100%;
-  background-color: rgba(16, 21, 26, 0.1);
-  backdrop-filter: blur(2.5px);
-  transition: background-color 0.4s, box-shadow 0.4s, backdrop-filter 0.4s;
+  // Solid fills, never a live blur: a backdrop blur re-renders whatever scrolls under it every frame.
+  background-color: transparent;
+  transition: background-color 0.4s, box-shadow 0.4s;
 
   &::after {
     content: "";
@@ -21,8 +21,7 @@
   }
 
   &.scrolled {
-    background-color: rgba(10, 25, 47, 0.6);
-    backdrop-filter: blur(12px) saturate(140%);
+    background-color: rgba(10, 25, 47, 0.94);
     box-shadow: 0 0.75rem 2rem rgba(2, 12, 27, 0.5);
 
     &::after {
@@ -51,18 +50,6 @@
       -moz-transform: rotateZ(30deg);
       -ms-transform: rotateZ(30deg);
       -o-transform: rotateZ(30deg);
-    }
-  }
-}
-
-// Phones: a live blur of the animated backdrop costs a full re-blur every frame; go near-opaque instead.
-@media (hover: none), (pointer: coarse) {
-  .navigation_links {
-    backdrop-filter: none;
-
-    &.scrolled {
-      background-color: rgba(10, 25, 47, 0.92);
-      backdrop-filter: none;
     }
   }
 }

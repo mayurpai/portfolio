@@ -21,8 +21,13 @@
     animation: draw 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+// A fixed-size box (size + layout containment) is its own layout boundary, so the ~40 text changes per second
+// while a role decodes re-lay out just this line, not the whole hero that wraps around the orbit.
 .output {
+    flex: 1 1 0;
     min-width: 0;
+    height: 1.5em;
+    contain: size layout style;
     white-space: pre-wrap;
     color: var(--lightest-slate);
     text-shadow: 0 0 0.75rem rgba(9, 253, 217, 0.35);
@@ -54,7 +59,7 @@
 
 // The longest role wraps on phones; keep two lines so the paragraph below doesn't bob.
 @media screen and (max-width: 480px) {
-    .role {
-        min-height: 3em;
+    .output {
+        height: 3em;
     }
 }

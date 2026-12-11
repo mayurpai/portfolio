@@ -19,8 +19,11 @@ $panel: #020c1b;
         display: none;
     }
 
+    // The portal opens: the whole scene dissolves while drifting toward you (opacity and scale only,
+    // run by the compositor, so it stays smooth while the page underneath starts rendering).
     &[data-phase="launch"] {
         pointer-events: none;
+        animation: open 1.6s cubic-bezier(0.83, 0, 0.17, 1) forwards;
     }
 }
 
@@ -151,12 +154,10 @@ $panel: #020c1b;
     overflow: hidden;
     border: 1px solid rgba(100, 255, 218, 0.16);
     border-radius: 12px;
-    background: linear-gradient(160deg, rgba(17, 34, 64, 0.78), rgba(2, 12, 27, 0.88));
+    background: linear-gradient(160deg, rgba(17, 34, 64, 0.94), rgba(2, 12, 27, 0.97));
     box-shadow:
         0 30px 80px rgba(2, 12, 27, 0.8),
         0 0 60px rgba(9, 253, 217, 0.08);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     cursor: text;
     transition: border-color 0.6s ease;
 
@@ -420,15 +421,18 @@ $panel: #020c1b;
     vertical-align: top;
 }
 
-// The glowing edge of the portal as it opens; sits outside the masked overlay.
+// The glowing edge of the portal as it opens: a fixed-size circle scaled on the compositor, never resized.
 .rim {
     position: fixed;
     top: 50%;
     left: 50%;
     z-index: 10000;
+    width: 40vmax;
+    height: 40vmax;
+    margin: -20vmax 0 0 -20vmax;
     border-radius: 50%;
-    transform: translate(-50%, -50%);
     pointer-events: none;
+    animation: rim 1.6s cubic-bezier(0.83, 0, 0.17, 1) forwards;
     box-shadow:
         0 0 0 2px rgba(9, 253, 217, 0.75),
         0 0 32px 6px rgba(9, 253, 217, 0.45),
@@ -551,13 +555,10 @@ $panel: #020c1b;
     }
 }
 
-// Phones: no live blur of the starfield behind the terminal, and a steady glow instead of a pulsing one.
+// Phones: a steady glow instead of a pulsing one.
 @media (hover: none), (pointer: coarse) {
     .terminal {
         background: linear-gradient(160deg, rgba(17, 34, 64, 0.94), rgba(2, 12, 27, 0.97));
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-
         .preloader[data-phase="run"] & {
             animation: none;
             box-shadow:
@@ -565,5 +566,28 @@ $panel: #020c1b;
                 0 0 80px rgba(9, 253, 217, 0.4),
                 0 0 160px rgba(253, 9, 83, 0.2);
         }
+    }
+}
+
+@keyframes open {
+    to {
+        opacity: 0;
+        transform: scale(1.12);
+    }
+}
+
+@keyframes rim {
+    from {
+        opacity: 0;
+        transform: scale(0.05);
+    }
+
+    20% {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(4);
     }
 }

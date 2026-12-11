@@ -6,20 +6,15 @@
     place-items: center;
     padding: 1rem;
     background-color: rgba(2, 12, 27, 0);
-    backdrop-filter: blur(0);
-    transition:
-        background-color 0.3s ease,
-        backdrop-filter 0.3s ease;
+    transition: background-color 0.3s ease;
 }
 
 .overlay_open {
-    background-color: rgba(2, 12, 27, 0.55);
-    backdrop-filter: blur(6px);
+    background-color: rgba(2, 12, 27, 0.85);
 }
 
 .overlay_close {
     background-color: rgba(2, 12, 27, 0);
-    backdrop-filter: blur(0);
 }
 
 .content {

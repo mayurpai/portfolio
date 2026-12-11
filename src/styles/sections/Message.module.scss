@@ -52,12 +52,11 @@
 
         .word_fill {
             display: inline-block;
-            background: linear-gradient(90deg, var(--blue), var(--pink), var(--gold), var(--blue));
-            background-size: 300% 100%;
+            // A still gradient: animating background-position repaints this huge text every frame.
+            background: linear-gradient(90deg, var(--blue), var(--pink), var(--gold));
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
-            animation: flow 8s linear infinite;
         }
 
         .message {
@@ -85,31 +84,15 @@
                 margin-left: 0.5rem;
                 margin-right: 0.5rem;
                 vertical-align: -0.1rem;
-                background: linear-gradient(90deg, var(--blue), var(--pink), var(--blue));
-                background-size: 300% 100%;
+                background: linear-gradient(90deg, var(--blue), var(--pink));
                 -webkit-background-clip: text;
                 background-clip: text;
-                animation: flow 3s linear infinite;
             }
         }
     }
 }
 
-@keyframes flow {
-    to {
-        background-position: 300% 0;
-    }
-}
 
-// Phones: moving text gradients repaint every frame; keep the colours, drop the motion.
-@media (hover: none), (pointer: coarse) {
-    .message_conatiner .message_body_container {
-        .word_fill,
-        .message .bold_text {
-            animation: none;
-        }
-    }
-}
 
 @keyframes heartbeat {
     0%,

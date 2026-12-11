@@ -2,7 +2,6 @@
 import { playEntrance, playPoetry, unlockSound } from "@/common/sound";
 import { setStageReady } from "@/common/stage";
 import styles from "@/styles/components/PageTransition.module.scss";
-import { animate, motion, useMotionTemplate, useMotionValue } from "framer-motion";
 import { Bungee, PT_Mono } from "next/font/google";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -22,6 +21,8 @@ const pt_mono = PT_Mono({
 const EVENT = "page-transition";
 // Long enough for the destination's name to finish writing itself before the realm opens.
 const MIN_HOLD_MS = 1500;
+// Matches the portal's fade and the ring in PageTransition.module.scss.
+const REVEAL_MS = 1200;
 const MOTE_TONES = ["255, 250, 235", "246, 205, 41", "9, 253, 217", "253, 9, 83"];
 
 // Each destination gets its own light and sound: gold and a harp for the realm of words,
@@ -74,8 +75,6 @@ export default function PageTransition() {
     const route = routeOf(pathname);
     const [transition, setTransition] = useState(null);
     const startedAt = useRef(0);
-    const hole = useMotionValue(0);
-    const mask = useMotionTemplate`radial-gradient(circle at 50% 50%, transparent ${hole}vmax, #000 calc(${hole}vmax + 8vmax))`;
 
     useEffect(() => {
         currentPath = route;
@@ -86,13 +85,12 @@ export default function PageTransition() {
             setTransition((current) => {
                 if (current) return current;
                 startedAt.current = performance.now();
-                hole.set(0);
                 return { ...event.detail, phase: "cover" };
             });
         };
         window.addEventListener(EVENT, onStart);
         return () => window.removeEventListener(EVENT, onStart);
-    }, [hole]);
+    }, []);
 
     const phase = transition?.phase;
     const href = transition?.href;
@@ -126,17 +124,13 @@ export default function PageTransition() {
             staged = true;
             setStageReady(true);
         }, 250);
-        const opening = animate(hole, 150, {
-            duration: 1.2,
-            ease: [0.83, 0, 0.17, 1],
-            onComplete: () => setTransition(null),
-        });
+        const done = setTimeout(() => setTransition(null), REVEAL_MS);
         return () => {
             clearTimeout(stage);
+            clearTimeout(done);
             if (!staged) setStageReady(true);
-            opening.stop();
         };
-    }, [phase, hole, href]);
+    }, [phase, href]);
 
     const realm = transition && (REALMS[transition.href] ?? { title: transition.label, whisper: "entering", glow: "9, 253, 217" });
     const motes = useMemo(() => (href ? makeMotes(36) : []), [href]);
@@ -148,75 +142,74 @@ export default function PageTransition() {
     // Exactly far enough to reach the farthest corner from where the visitor clicked.
     const reach = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))) + 40;
 
-    const onCovered = () => {
-        if (transition.phase !== "cover") return;
+    const onCovered = (event) => {
+        if (event.target !== event.currentTarget || transition.phase !== "cover") return;
         setStageReady(false);
         setTransition((current) => ({ ...current, phase: "pushed" }));
         router.push(transition.href);
     };
 
     // Everything inside the veil runs as CSS transform/opacity/filter animations, so the compositor keeps
-    // them moving while the main thread swaps pages; only the veil's clip and mask are driven from here.
+    // it moving while the main thread swaps pages underneath.
     return (
         <>
-            <motion.div
-                className={styles.veil}
-                data-phase={phase}
-                style={{ "--glow": realm.glow, ...(revealing ? { WebkitMaskImage: mask, maskImage: mask } : null) }}
-                initial={{ clipPath: `circle(0px at ${x}px ${y}px)` }}
-                animate={{ clipPath: `circle(${reach}px at ${x}px ${y}px)` }}
-                transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1] }}
-                onAnimationComplete={onCovered}
-                aria-hidden="true"
-            >
-                <div className={styles.scene}>
-                    <div className={styles.rays} />
-                    <div className={`${styles.rays} ${styles.rays_reverse}`} />
-                    <div className={styles.halo} />
-                    <div className={styles.clouds}>
-                        <span />
-                        <span />
-                        <span />
-                        <span />
-                    </div>
-                    <div className={styles.motes}>
-                        {motes.map((mote) => (
-                            <span
-                                key={mote.id}
-                                style={{
-                                    "--x": `${mote.x}%`,
-                                    "--size": `${mote.size}px`,
-                                    "--duration": `${mote.duration}s`,
-                                    "--delay": `${mote.delay}s`,
-                                    "--drift": `${mote.drift}vw`,
-                                    "--tone": mote.tone,
-                                }}
-                            />
-                        ))}
-                    </div>
-                </div>
-                <div className={styles.title}>
-                    <span className={`${styles.whisper} ${pt_mono.className}`}>{realm.whisper}</span>
-                    <span className={`${styles.name} ${bungee.className}`}>
-                        {realm.title.split(" ").map((word, wordIndex, words) => {
-                            const offset = words.slice(0, wordIndex).join(" ").length + (wordIndex ? 1 : 0);
-                            return (
-                                <span key={wordIndex}>
-                                    <span className={styles.word}>
-                                        {[...word].map((letter, index) => (
-                                            <span key={index} className={styles.letter} style={{ "--delay": `${0.4 + (offset + index) * 0.035}s` }}>
-                                                {letter}
+            <div className={styles.veil} data-phase={phase} style={{ "--glow": realm.glow }} aria-hidden="true">
+                <div
+                    className={styles.portal}
+                    style={{ left: x - reach, top: y - reach, width: reach * 2, height: reach * 2 }}
+                    onAnimationEnd={onCovered}
+                >
+                    <div className={styles.room} style={{ left: reach - x, top: reach - y }}>
+                        <div className={styles.scene}>
+                            <div className={styles.rays} />
+                            <div className={`${styles.rays} ${styles.rays_reverse}`} />
+                            <div className={styles.halo} />
+                            <div className={styles.clouds}>
+                                <span />
+                                <span />
+                                <span />
+                                <span />
+                            </div>
+                            <div className={styles.motes}>
+                                {motes.map((mote) => (
+                                    <span
+                                        key={mote.id}
+                                        style={{
+                                            "--x": `${mote.x}%`,
+                                            "--size": `${mote.size}px`,
+                                            "--duration": `${mote.duration}s`,
+                                            "--delay": `${mote.delay}s`,
+                                            "--drift": `${mote.drift}vw`,
+                                            "--tone": mote.tone,
+                                        }}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                        <div className={styles.title}>
+                            <span className={`${styles.whisper} ${pt_mono.className}`}>{realm.whisper}</span>
+                            <span className={`${styles.name} ${bungee.className}`}>
+                                {realm.title.split(" ").map((word, wordIndex, words) => {
+                                    const offset = words.slice(0, wordIndex).join(" ").length + (wordIndex ? 1 : 0);
+                                    return (
+                                        <span key={wordIndex}>
+                                            <span className={styles.word}>
+                                                {[...word].map((letter, index) => (
+                                                    <span key={index} className={styles.letter} style={{ "--delay": `${0.4 + (offset + index) * 0.035}s` }}>
+                                                        {letter}
+                                                    </span>
+                                                ))}
                                             </span>
-                                        ))}
-                                    </span>
-                                    {wordIndex < words.length - 1 && " "}
-                                </span>
-                            );
-                        })}
-                    </span>
-                    <span className={styles.flourish} />
+                                            {wordIndex < words.length - 1 && " "}
+                                        </span>
+                                    );
+                                })}
+                            </span>
+                            <span className={styles.flourish} />
+                        </div>
+                    </div>
                 </div>
-            </motion.div>
+            </div>
             {revealing && <div className={styles.ring} style={{ "--glow": realm.glow }} aria-hidden="true" />}
         </>
     );

@@ -7,10 +7,10 @@
     width: max-content;
     margin: 0 auto;
     padding: 0.3rem;
-    background-color: rgba(16, 21, 26, 0.45);
+    // Solid fills, never a live blur: a backdrop blur re-renders whatever scrolls under it every frame.
+    background-color: rgba(16, 21, 26, 0.94);
     border-radius: 1.25rem;
     border: 0.06rem solid rgba(100, 255, 218, 0.12);
-    backdrop-filter: blur(10px) saturate(140%);
     box-shadow:
         0 1rem 2.5rem rgba(2, 12, 27, 0.6),
         inset 0 0.06rem 0 rgba(255, 255, 255, 0.05);
@@ -34,13 +34,18 @@
 
         &[aria-current="page"] {
             color: var(--white);
+
+            .active_pill {
+                opacity: 1;
+            }
         }
     }
 
-    // Shared-layout pill that glides to whichever page is active.
+    // Marks the current page (shown via aria-current above).
     .active_pill {
         position: absolute;
         inset: 0;
+        opacity: 0;
         border-radius: 1rem;
         background: linear-gradient(135deg, rgba(9, 253, 217, 0.16), rgba(253, 9, 83, 0.12));
         box-shadow:
@@ -63,13 +68,5 @@
     .icon {
         height: 1rem;
         width: 1rem;
-    }
-}
-
-// Phones: a live blur of the animated backdrop costs a full re-blur every frame; go near-opaque instead.
-@media (hover: none), (pointer: coarse) {
-    .navigation_links {
-        background-color: rgba(16, 21, 26, 0.9);
-        backdrop-filter: none;
     }
 }

@@ -54,8 +54,19 @@
     overflow-x: clip;
 }
 
+// The old animated backdrop (particles, drifting glows) sat in a fixed layer under the whole page,
+// which forced the page itself onto a huge GPU layer. Its glows and grid are painted here instead,
+// once, with the page: same mood, no per-frame work.
 html {
-    background: var(--black);
+    background-color: var(--black);
+    background-image:
+        radial-gradient(60rem 45rem at 8% 0%, rgba(9, 253, 217, 0.09), transparent 70%),
+        radial-gradient(55rem 40rem at 100% 18%, rgba(253, 9, 83, 0.07), transparent 70%),
+        radial-gradient(50rem 40rem at 0% 55%, rgba(100, 255, 218, 0.05), transparent 70%),
+        radial-gradient(55rem 45rem at 100% 85%, rgba(253, 9, 83, 0.06), transparent 70%),
+        linear-gradient(rgba(100, 255, 218, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(100, 255, 218, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 3.5rem 3.5rem, 3.5rem 3.5rem;
     scroll-padding-top: 6rem;
     scrollbar-width: thin;
     scrollbar-color: var(--pink) transparent;
@@ -281,19 +292,14 @@ ul {
     }
 }
 
-// A ripple that rolls through the hero name every few seconds.
-h1 .animated_char {
-    animation: letter-wave 6s ease-in-out calc(4.5s + var(--i) * 0.07s) infinite;
+// A ripple that rolls through each title every few seconds. BoilerHeading adds `.waving` only while a
+// ripple plays, so between ripples nothing animates (an idle infinite animation still costs every frame).
+h1.waving .animated_char {
+    animation: letter-wave 0.54s ease-in-out calc(var(--i) * 0.07s) both;
 }
 
 @keyframes letter-wave {
-    0%,
-    9%,
-    100% {
-        translate: 0 0;
-    }
-
-    4% {
+    44% {
         translate: 0 -0.12em;
     }
 }
@@ -376,4 +382,10 @@ h1 .animated_char {
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
+}
+
+// See usePauseOffscreen.
+[data-offscreen],
+[data-offscreen] * {
+    animation-play-state: paused !important;
 }

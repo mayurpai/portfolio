@@ -71,6 +71,159 @@ export function playPoetry() {
     play(poetry);
 }
 
+// Loading 0 → 100 in the intro terminal: accelerating into a new universe. A deep-space rumble,
+// rushing air that sweeps faster and faster between the ears, an engine spooling up, and stars
+// streaking past ever closer together. `ease` is the counter's cubic-bezier, so the build follows
+// the numbers; it peaks at 100 and ducks just before the entrance sound takes over.
+export function playCharge({ seconds, ease }) {
+    play((ctx) => charge(ctx, seconds, ease));
+}
+
+// Cuts the charge short (Skip/Esc mid-load) without a click.
+export function stopCharge() {
+    if (!charging || !context) return;
+    const now = context.currentTime;
+    charging.gain.cancelScheduledValues(now);
+    charging.gain.setValueAtTime(charging.gain.value, now);
+    charging.gain.linearRampToValueAtTime(0, now + 0.08);
+    charging = null;
+}
+
+let charging = null;
+
+// Samples a CSS-style cubic-bezier(x1, y1, x2, y2) easing at `count` evenly spaced points in time.
+function easeCurve([x1, y1, x2, y2], count, from, to) {
+    const bezier = (t, a, b) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+    const values = new Float32Array(count);
+    for (let i = 0; i < count; i += 1) {
+        const x = i / (count - 1);
+        // Find the bezier parameter whose x matches this moment, then read its progress.
+        let lo = 0;
+        let hi = 1;
+        for (let step = 0; step < 24; step += 1) {
+            const mid = (lo + hi) / 2;
+            if (bezier(mid, x1, x2) < x) lo = mid;
+            else hi = mid;
+        }
+        values[i] = from * (to / from) ** bezier((lo + hi) / 2, y1, y2);
+    }
+    return values;
+}
+
+// Left/right placement; older browsers without StereoPannerNode just play it centred.
+function panner(ctx, destination) {
+    if (!ctx.createStereoPanner) return { input: destination, pan: null };
+    const node = ctx.createStereoPanner();
+    node.connect(destination);
+    return { input: node, pan: node.pan };
+}
+
+function charge(ctx, seconds, ease) {
+    const now = ctx.currentTime + 0.02;
+    const end = now + seconds;
+    const fade = end + 0.32;
+    const out = master(ctx, 0.42);
+    // Everything runs through one gain, so stopCharge can fade it all out at once.
+    const bus = ctx.createGain();
+    bus.connect(out);
+    charging = bus;
+    const steps = 64;
+    const build = (from, to) => easeCurve(ease, steps, from, to);
+
+    // Deep-space rumble: a sub hum that rises with the speed.
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = "sine";
+    sub.frequency.setValueCurveAtTime(build(34, 62), now, seconds);
+    subGain.gain.setValueAtTime(0.0001, now);
+    subGain.gain.exponentialRampToValueAtTime(0.05, now + 0.4);
+    subGain.gain.setValueCurveAtTime(build(0.05, 0.26), now + 0.4, seconds - 0.4);
+    subGain.gain.exponentialRampToValueAtTime(0.34, end + 0.12);
+    subGain.gain.exponentialRampToValueAtTime(0.0001, fade);
+    sub.connect(subGain).connect(bus);
+    sub.start(now);
+    sub.stop(fade + 0.05);
+
+    // Rushing air: wind through a low-pass that opens as you accelerate, swinging between the ears
+    // faster and faster.
+    const wind = ctx.createBufferSource();
+    const windTone = ctx.createBiquadFilter();
+    const windGain = ctx.createGain();
+    const windPan = panner(ctx, bus);
+    wind.buffer = noiseBuffer(ctx, seconds + 0.5);
+    windTone.type = "lowpass";
+    windTone.Q.value = 0.8;
+    windTone.frequency.setValueCurveAtTime(build(280, 7000), now, seconds);
+    windGain.gain.setValueAtTime(0.0001, now);
+    windGain.gain.exponentialRampToValueAtTime(0.03, now + 0.4);
+    windGain.gain.setValueCurveAtTime(build(0.03, 0.34), now + 0.4, seconds - 0.4);
+    windGain.gain.exponentialRampToValueAtTime(0.0001, fade);
+    wind.connect(windTone).connect(windGain).connect(windPan.input);
+    wind.start(now);
+    wind.stop(fade + 0.05);
+    if (windPan.pan) {
+        const sway = ctx.createOscillator();
+        const swayDepth = ctx.createGain();
+        sway.frequency.setValueCurveAtTime(build(0.35, 7), now, seconds);
+        swayDepth.gain.value = 0.55;
+        sway.connect(swayDepth).connect(windPan.pan);
+        sway.start(now);
+        sway.stop(fade + 0.05);
+    }
+
+    // Engine spool-up: a faint, slightly beating whine climbing in pitch (the beat quickens too).
+    const whine = ctx.createGain();
+    const whineTone = ctx.createBiquadFilter();
+    whineTone.type = "bandpass";
+    whineTone.Q.value = 2;
+    whineTone.frequency.setValueCurveAtTime(build(400, 2600), now, seconds);
+    whine.gain.setValueAtTime(0.0001, now);
+    whine.gain.exponentialRampToValueAtTime(0.004, now + 0.6);
+    whine.gain.setValueCurveAtTime(build(0.004, 0.05), now + 0.6, seconds - 0.6);
+    whine.gain.exponentialRampToValueAtTime(0.0001, fade);
+    whineTone.connect(whine).connect(bus);
+    [0, 9].forEach((detune) => {
+        const osc = ctx.createOscillator();
+        osc.type = "sawtooth";
+        osc.detune.value = detune;
+        osc.frequency.setValueCurveAtTime(build(110, 880), now, seconds);
+        osc.connect(whineTone);
+        osc.start(now);
+        osc.stop(fade + 0.05);
+    });
+
+    // Streaks: stars whooshing past, alternating sides, each closer than the last as speed builds.
+    const streak = noiseBuffer(ctx, 0.5);
+    let at = 0.35;
+    let gap = 0.42;
+    for (let index = 0; at < seconds - 0.05; index += 1) {
+        const start = now + at;
+        const progress = at / seconds;
+        const length = 0.42 - progress * 0.2;
+        const source = ctx.createBufferSource();
+        const band = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        const side = panner(ctx, bus);
+        source.buffer = streak;
+        band.type = "bandpass";
+        band.Q.value = 1.6;
+        // A small Doppler: pitch falls as each one passes.
+        band.frequency.setValueAtTime(2200 + progress * 3000, start);
+        band.frequency.exponentialRampToValueAtTime(700 + progress * 900, start + length);
+        envelope(gain.gain, start, 0.05 + progress * 0.22, length * 0.45, length * 0.55);
+        if (side.pan) {
+            const from = index % 2 ? 0.9 : -0.9;
+            side.pan.setValueAtTime(from, start);
+            side.pan.linearRampToValueAtTime(-from, start + length);
+        }
+        source.connect(band).connect(gain).connect(side.input);
+        source.start(start);
+        source.stop(start + length + 0.02);
+        at += gap;
+        gap = Math.max(0.09, gap * 0.78);
+    }
+}
+
 function entrance(ctx) {
     const now = ctx.currentTime + 0.02;
     const out = master(ctx, 0.38);

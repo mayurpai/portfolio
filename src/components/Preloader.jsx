@@ -1,8 +1,8 @@
 "use client";
-import { playEntrance, unlockSound } from "@/common/sound";
+import { playCharge, playEntrance, stopCharge, unlockSound } from "@/common/sound";
 import { setStageReady } from "@/common/stage";
 import styles from "@/styles/components/Preloader.module.scss";
-import { animate, motion, useAnimationControls, useMotionTemplate, useMotionValue, useTransform } from "framer-motion";
+import { animate, motion, useAnimationControls, useMotionValue, useTransform } from "framer-motion";
 import { PT_Mono } from "next/font/google";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -17,6 +17,9 @@ const STORAGE_KEY = "mp-intro-seen";
 const COMMAND = "npm run mayur";
 const ACCEPTED = [COMMAND, "npm run mayur-pai", "npm start", "yarn mayur", "pnpm mayur"];
 const RUN_SECONDS = 2.4;
+const RUN_EASE = [0.45, 0, 0.2, 1];
+// When each RUN_LINES entry prints, in ms after the run starts.
+const LINE_AT = (index) => 160 + index * 260;
 
 const RUN_LINES = [
     { text: "> mayur-pai@∞ mayur", tone: "muted" },
@@ -74,8 +77,12 @@ function useStarfield(canvasRef, speedRef, boostRef, enabled) {
             return star;
         };
 
+        // Phones and small CPUs: 1x pixels and half the stars.
+        const lowPower = window.matchMedia("(hover: none), (pointer: coarse)").matches || (navigator.hardwareConcurrency || 8) <= 4;
+        let tick = 0;
+
         const resize = () => {
-            const ratio = Math.min(window.devicePixelRatio || 1, 2);
+            const ratio = lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 2);
             width = window.innerWidth;
             height = window.innerHeight;
             focal = Math.max(width, height) * 0.5;
@@ -83,12 +90,17 @@ function useStarfield(canvasRef, speedRef, boostRef, enabled) {
             canvas.height = height * ratio;
             context.setTransform(ratio, 0, 0, ratio, 0, 0);
             context.lineCap = "round";
-            const count = Math.round(Math.min(320, (width * height) / 3500));
+            const count = Math.round(Math.min(320, (width * height) / 3500) * (lowPower ? 0.5 : 1));
             stars = Array.from({ length: count }, () => spawn({}, true));
         };
 
         const draw = () => {
+            frame = requestAnimationFrame(draw);
             const target = speedRef.current + boostRef.current;
+            // While stars only drift (the visitor is reading the prompt), half the frames are plenty;
+            // the warp itself runs every frame. Nothing is drawn while the tab is hidden.
+            tick += 1;
+            if (document.hidden || (target < 2 && Math.abs(target - speed) < 0.5 && tick % 2)) return;
             boostRef.current *= 0.92;
             speed += (target - speed) * 0.07;
             context.clearRect(0, 0, width, height);
@@ -116,8 +128,6 @@ function useStarfield(canvasRef, speedRef, boostRef, enabled) {
                 context.lineTo(x, y);
                 context.stroke();
             }
-
-            frame = requestAnimationFrame(draw);
         };
 
         resize();
@@ -147,10 +157,6 @@ export default function Preloader() {
     const terminal = useAnimationControls();
     const count = useMotionValue(0);
     const counter = useTransform(count, (value) => String(Math.round(value)).padStart(3, "0"));
-    const hole = useMotionValue(0);
-    const mask = useMotionTemplate`radial-gradient(circle at 50% 50%, transparent ${hole}vmax, #000 calc(${hole}vmax + 0.5vmax))`;
-    const rimSize = useTransform(hole, (value) => `${value * 2}vmax`);
-    const rimOpacity = useTransform(hole, [0, 5, 100, 150], [0, 1, 0.8, 0]);
     const entered = stamp !== "";
 
     useStarfield(canvasRef, speedRef, boostRef, phase === "prompt" || phase === "run" || phase === "launch");
@@ -161,22 +167,21 @@ export default function Preloader() {
         clearTimeout(autoTimer.current);
         setPhase("launch");
         speedRef.current = 70;
+        stopCharge();
         playEntrance();
         // The page's own entrances play while the portal is opening.
         window.setTimeout(() => setStageReady(true), 250);
-        animate(hole, 150, {
-            duration: 1.6,
-            ease: [0.83, 0, 0.17, 1],
-            onComplete: () => {
-                try {
-                    sessionStorage.setItem(STORAGE_KEY, "1");
-                } catch (error) {
-                    // Private mode can block storage; the intro simply plays again next time.
-                }
-                setPhase("gone");
-            },
-        });
-    }, [hole]);
+        // The portal opening is a CSS animation (opacity and scale only), so it stays smooth while the
+        // page underneath starts rendering; this just removes the overlay once it has played.
+        window.setTimeout(() => {
+            try {
+                sessionStorage.setItem(STORAGE_KEY, "1");
+            } catch (error) {
+                // Private mode can block storage; the intro simply plays again next time.
+            }
+            setPhase("gone");
+        }, 1600);
+    }, []);
 
     useEffect(() => {
         // Set by the inline script in layout.js; kept on window because React may reset <html> classes.
@@ -242,9 +247,9 @@ export default function Preloader() {
 
     useEffect(() => {
         if (phase === "prompt") {
-            terminal.start({ opacity: 1, y: 0, scale: 1, filter: "blur(0px)", transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } });
+            terminal.start({ opacity: 1, y: 0, scale: 1, transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } });
         } else if (phase === "launch" && entered) {
-            terminal.start({ opacity: 0, scale: 1.9, filter: "blur(18px)", transition: { duration: 0.9, ease: [0.7, 0, 0.84, 0] } });
+            terminal.start({ opacity: 0, scale: 1.9, transition: { duration: 0.9, ease: [0.7, 0, 0.84, 0] } });
         }
     }, [phase, entered, terminal]);
 
@@ -270,10 +275,12 @@ export default function Preloader() {
 
     useEffect(() => {
         if (phase !== "run") return undefined;
-        const timers = RUN_LINES.map((_, index) => window.setTimeout(() => setShown(index + 1), 160 + index * 260));
+        const timers = RUN_LINES.map((_, index) => window.setTimeout(() => setShown(index + 1), LINE_AT(index)));
+        // The launch sound follows the counter's own duration and easing.
+        playCharge({ seconds: RUN_SECONDS, ease: RUN_EASE });
         const counting = animate(count, 100, {
             duration: RUN_SECONDS,
-            ease: [0.45, 0, 0.2, 1],
+            ease: RUN_EASE,
             onUpdate: (value) => {
                 speedRef.current = 0.8 + Math.pow(value / 100, 2.2) * 28;
             },
@@ -362,7 +369,6 @@ export default function Preloader() {
             <motion.div
                 className={`${styles.preloader} ${phase !== "boot" ? styles.live : ""}`}
                 data-phase={phase}
-                style={phase === "launch" ? { WebkitMaskImage: mask, maskImage: mask } : undefined}
                 role="dialog"
                 aria-modal="true"
                 aria-label="Welcome. Type npm run mayur to enter."
@@ -383,7 +389,7 @@ export default function Preloader() {
                         <div className={`${styles.stage} ${pt_mono.className}`}>
                             <motion.div
                                 className={styles.terminal}
-                                initial={{ opacity: 0, y: 28, scale: 0.94, filter: "blur(10px)" }}
+                                initial={{ opacity: 0, y: 28, scale: 0.94 }}
                                 animate={terminal}
                                 onClick={() => inputRef.current?.focus({ preventScroll: true })}
                             >
@@ -489,7 +495,7 @@ export default function Preloader() {
                 )}
             </motion.div>
             {phase === "launch" && (
-                <motion.div className={styles.rim} style={{ width: rimSize, height: rimSize, opacity: rimOpacity }} aria-hidden="true" />
+                <div className={styles.rim} aria-hidden="true" />
             )}
         </>
     );

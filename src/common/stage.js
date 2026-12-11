@@ -13,7 +13,9 @@ export function setStageReady(value) {
 }
 
 export function useStageReady() {
-    const [ready, setReady] = useState(stageReady);
+    // Always start as the server rendered (not ready), then catch up after hydration. Reading the
+    // live flag here would differ from the HTML once the intro has flipped it mid-hydration.
+    const [ready, setReady] = useState(false);
 
     useEffect(() => {
         setReady(stageReady);

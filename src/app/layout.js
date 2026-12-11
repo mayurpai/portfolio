@@ -1,9 +1,7 @@
 import BoilerFooter from "@/common/BoilerFooter";
 import BoilerHeader from "@/common/BoilerHeader";
 import BackToTop from "@/components/BackToTop";
-import Backdrop from "@/components/Backdrop";
 import BottomNavigation from "@/components/BottomNavigation";
-import ClickSparks from "@/components/ClickSparks";
 import CustomCursor from "@/components/CustomCursor";
 import MotionProvider from "@/components/MotionProvider";
 import PageTransition from "@/components/PageTransition";
@@ -60,7 +58,6 @@ export default function RootLayout({ children }) {
             <body>
                 <MotionProvider>
                     <Preloader />
-                    <Backdrop />
                     <ScrollProgress />
                     <div className="main_app_container">
                         <div className="app_conatiner">
@@ -74,7 +71,6 @@ export default function RootLayout({ children }) {
                     </div>
                     <BackToTop />
                     <PageTransition />
-                    <ClickSparks />
                     <CustomCursor />
                 </MotionProvider>
             </body>

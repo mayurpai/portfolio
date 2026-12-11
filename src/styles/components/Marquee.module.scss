@@ -1,3 +1,5 @@
+// The crossed tech/motto bands. Moved by a CSS animation (on the graphics chip, no per-frame JavaScript);
+// usePauseOffscreen stops them when out of view.
 .marquee {
     position: relative;
     display: grid;
@@ -34,9 +36,8 @@
     z-index: 1;
     color: transparent;
     -webkit-text-stroke: 0.06rem var(--pink);
-    background: rgba(10, 25, 47, 0.85);
+    background: rgba(10, 25, 47, 0.92);
     border-block: 0.06rem solid rgba(253, 9, 83, 0.4);
-    backdrop-filter: blur(4px);
     transform: rotate(4deg);
 
     .star {
@@ -45,10 +46,15 @@
     }
 }
 
+// Four copies of the content; sliding exactly one copy (-25%) loops seamlessly.
 .track {
     display: flex;
     width: max-content;
-    will-change: transform;
+    animation: slide 55s linear infinite;
+}
+
+.band_outline .track {
+    animation-direction: reverse;
 }
 
 .group {
@@ -68,26 +74,14 @@
     text-transform: uppercase;
 }
 
+// Still stars: dozens of spinning ones would each need their own GPU layer.
 .star {
     display: inline-block;
     font-size: 1.5rem;
-    animation: spin 6s linear infinite;
 }
 
-@keyframes spin {
+@keyframes slide {
     to {
-        transform: rotate(1turn);
-    }
-}
-
-// Phones: 76 spinning stars would each be a GPU layer, and the blur re-renders every frame.
-@media (hover: none), (pointer: coarse) {
-    .star {
-        animation: none;
-    }
-
-    .band_outline {
-        background: rgba(10, 25, 47, 0.92);
-        backdrop-filter: none;
+        transform: translateX(-25%);
     }
 }

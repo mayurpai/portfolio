@@ -1,15 +1,44 @@
 // --glow is the destination's light as "r, g, b" (gold for poetry, cyan for home).
+// Everything here animates with transform, opacity or filter only, so the compositor runs it on its
+// own and it stays smooth while the main thread swaps pages underneath.
 .veil {
     position: fixed;
     inset: 0;
     z-index: 9990;
+    overflow: hidden;
+}
+
+// The realm grows out of the click as a scaled circle (a growing clip-path would repaint every frame).
+.portal {
+    position: absolute;
+    overflow: hidden;
+    border-radius: 50%;
+    transform: scale(0);
+    animation: portal-in 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+// The full-screen realm, pinned to the viewport inside the circle.
+.room {
+    position: absolute;
     display: grid;
     place-items: center;
-    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
     background:
         radial-gradient(circle at 50% 48%, rgba(var(--glow), 0.3), transparent 45%),
         radial-gradient(ellipse 90% 50% at 50% 115%, rgba(253, 9, 83, 0.16), transparent 70%),
         linear-gradient(180deg, #020c1b, #0a192f 55%, #020c1b);
+}
+
+// Passing through: the realm dissolves into the new page while the scene rushes toward you.
+.veil[data-phase="reveal"] {
+    pointer-events: none;
+
+    .portal {
+        animation:
+            portal-in 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards,
+            portal-out 1.1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
 }
 
 .scene {
@@ -209,6 +238,18 @@
     animation:
         ring-grow 1.2s cubic-bezier(0.83, 0, 0.17, 1) both,
         ring-fade 1.2s linear both;
+}
+
+@keyframes portal-in {
+    to {
+        transform: scale(1);
+    }
+}
+
+@keyframes portal-out {
+    to {
+        opacity: 0;
+    }
 }
 
 @keyframes scene-in {
