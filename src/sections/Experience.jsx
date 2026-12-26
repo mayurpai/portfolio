@@ -2,11 +2,8 @@
 import BoilerHeading from "@/common/BoilerHeading";
 import { jetbrainsMono } from "@/common/fonts";
 import { noLayer } from "@/common/motion";
-import Button from "@/components/Button";
-import Magnetic from "@/components/Magnetic";
 import { Experiences } from "@/constants/Experiences";
 import styles from "@/styles/sections/Experience.module.scss";
-import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { motion, useMotionValue, useTransform } from "framer-motion";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -293,12 +290,6 @@ export default function Experience() {
                     </div>
                     <p className={styles.end}>(END)</p>
                 </motion.div>
-
-                <div className={styles.experience_resume}>
-                    <Magnetic>
-                        <Button buttonName="Stalk My Dev Resume" icon={faMagnifyingGlass} href="docs/Resume.pdf" cursor="Open" />
-                    </Magnetic>
-                </div>
             </div>
         </section>
     );

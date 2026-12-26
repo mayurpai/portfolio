@@ -224,6 +224,72 @@ function charge(ctx, seconds, ease) {
     }
 }
 
+// The back-to-top rocket. ~1.2s, timed to its animation (a 0.2s crouch, then a 0.7s climb out of
+// view): an ignition crackle and thump, a roaring burn whose air rushes upward in pitch as it climbs,
+// and a soft tail as it disappears into space.
+export function playLiftoff() {
+    play(liftoff);
+}
+
+function liftoff(ctx) {
+    const now = ctx.currentTime + 0.02;
+    const burn = now + 0.2;
+    const gone = now + 1.15;
+    const out = master(ctx, 0.36);
+
+    // Ignition: a short crackle and a low thump as the engine lights.
+    const spark = ctx.createBufferSource();
+    const sparkTone = ctx.createBiquadFilter();
+    const sparkGain = ctx.createGain();
+    spark.buffer = noiseBuffer(ctx, 0.25);
+    sparkTone.type = "highpass";
+    sparkTone.frequency.value = 2500;
+    envelope(sparkGain.gain, now, 0.22, 0.004, 0.16);
+    spark.connect(sparkTone).connect(sparkGain).connect(out);
+    spark.start(now);
+    spark.stop(now + 0.25);
+
+    const thump = ctx.createOscillator();
+    const thumpGain = ctx.createGain();
+    thump.type = "sine";
+    thump.frequency.setValueAtTime(95, burn);
+    thump.frequency.exponentialRampToValueAtTime(42, burn + 0.35);
+    envelope(thumpGain.gain, burn, 0.6, 0.01, 0.4);
+    thump.connect(thumpGain).connect(out);
+    thump.start(burn);
+    thump.stop(burn + 0.45);
+
+    // The burn: a roar of filtered noise; the filter sweeps up as the rocket climbs away.
+    const roar = ctx.createBufferSource();
+    const roarTone = ctx.createBiquadFilter();
+    const roarGain = ctx.createGain();
+    roar.buffer = noiseBuffer(ctx, gone - now + 0.1);
+    roarTone.type = "bandpass";
+    roarTone.Q.value = 0.9;
+    roarTone.frequency.setValueAtTime(300, burn);
+    roarTone.frequency.exponentialRampToValueAtTime(4200, gone);
+    roarGain.gain.setValueAtTime(0.0001, now);
+    roarGain.gain.exponentialRampToValueAtTime(0.06, burn);
+    roarGain.gain.exponentialRampToValueAtTime(0.5, burn + 0.18);
+    roarGain.gain.exponentialRampToValueAtTime(0.0001, gone);
+    roar.connect(roarTone).connect(roarGain).connect(out);
+    roar.start(now);
+    roar.stop(gone + 0.05);
+
+    // Engine whine rising with the climb.
+    const whine = ctx.createOscillator();
+    const whineGain = ctx.createGain();
+    whine.type = "triangle";
+    whine.frequency.setValueAtTime(180, burn);
+    whine.frequency.exponentialRampToValueAtTime(1500, gone);
+    whineGain.gain.setValueAtTime(0.0001, burn);
+    whineGain.gain.exponentialRampToValueAtTime(0.05, burn + 0.25);
+    whineGain.gain.exponentialRampToValueAtTime(0.0001, gone);
+    whine.connect(whineGain).connect(out);
+    whine.start(burn);
+    whine.stop(gone + 0.05);
+}
+
 function entrance(ctx) {
     const now = ctx.currentTime + 0.02;
     const out = master(ctx, 0.38);

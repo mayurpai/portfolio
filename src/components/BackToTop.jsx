@@ -1,4 +1,5 @@
 "use client";
+import { playLiftoff, unlockSound } from "@/common/sound";
 import styles from "@/styles/components/BackToTop.module.scss";
 import { faRocket } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -19,6 +20,9 @@ export default function BackToTop() {
     }, [launching]);
 
     const launch = () => {
+        // The click itself is the gesture that lets audio play.
+        unlockSound();
+        if (!launching) playLiftoff();
         setLaunching(true);
         window.scrollTo({ top: 0, behavior: "smooth" });
     };

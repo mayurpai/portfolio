@@ -10,5 +10,8 @@ export const Social = {
   Portfolio: "https://mayurpai.github.io/",
   TuPhodega: "https://mayurpai.github.io/TuPhodega/",
   EngineeringCalculator: "https://mayurpai.github.io/Engineering-Calculator/",
-  LajzonKaJadugar: "https://www.instagram.com/_lafzon.ka.jadugar_/"
+  LajzonKaJadugar: "https://www.instagram.com/_lafzon.ka.jadugar_/",
+  // The button opens this Drive copy, so the resume can be updated without a redeploy.
+  // public/docs/Resume.pdf stays on the site for search engines.
+  Resume: "https://drive.google.com/file/d/10ZbBpx3i8YASHwgADk5ZANDQxWOrLsPO/view?usp=drivesdk",
 };

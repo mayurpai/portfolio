@@ -38,6 +38,12 @@
     text-decoration: none;
     color: var(--blue);
 
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
     .logo_wrap {
       display: inline-block;
       filter: drop-shadow(0 0 0.6rem rgba(253, 9, 83, 0.35));
@@ -50,6 +56,21 @@
       -moz-transform: rotateZ(30deg);
       -ms-transform: rotateZ(30deg);
       -o-transform: rotateZ(30deg);
+    }
+  }
+}
+
+// Phones: the resume button shrinks to its icon so both buttons fit beside the logo.
+@media screen and (max-width: 576px) {
+  .links .actions {
+    gap: 0.6rem;
+  }
+
+  .links .resume {
+    padding: 0 1rem;
+
+    > span:last-child {
+      display: none;
     }
   }
 }

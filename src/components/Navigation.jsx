@@ -3,6 +3,8 @@ import { useStageReady } from "@/common/stage";
 import Button from "@/components/Button";
 import Magnetic from "@/components/Magnetic";
 import ModalWidget from "@/components/ModalWidget";
+import { Social } from "@/constants/Social";
+import { faFileLines } from "@fortawesome/free-solid-svg-icons";
 import { startPageTransition } from "@/components/PageTransition";
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import Image from "next/image";
@@ -81,7 +83,10 @@ export default function Navigation() {
             </motion.span>
           </Link>
         </li>
-        <li>
+        <li className={styles.actions}>
+          <Magnetic>
+            <Button buttonName="Resume" icon={faFileLines} href={Social.Resume} cursor="Stalk it ↗" className={styles.resume} />
+          </Magnetic>
           <Magnetic>
             <Button buttonName="Let's Debug Our Connection" onClick={openModal} cursor="Say hi" />
           </Magnetic>
